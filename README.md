@@ -149,7 +149,7 @@ Use the following attributes to configure bit constraints, quantization, version
 
 | Attribute | Targets | Description |
 | :--- | :--- | :--- |
-| `[BitPacket(Version = 1)]` | Classes, structs, records | Marks a type as a serialization target. The generator creates full snapshot APIs (`Serialize`, `Deserialize`, `Read`, `TrySerialize`) and baseline delta APIs (`SerializeDelta`, `ReadDelta`, `TrySerializeDelta`) when the packet layout supports them. If `Version > 1`, a 4-bit protocol version header is prepended to the bitstream. |
+| `[BitPacket(version: 1)]` | Classes, structs, records | Marks a type as a serialization target. The generator creates full snapshot APIs (`Serialize`, `Deserialize`, `Read`, `TrySerialize`) and baseline delta APIs (`SerializeDelta`, `ReadDelta`, `TrySerializeDelta`) when the packet layout supports them. If `Version > 1`, a 4-bit protocol version header is prepended to the bitstream. |
 | `[Precision(int decimals)]` | Float and double properties/fields | Combines with `[Range]` to quantize floating-point values into fixed-point representations. `[Precision(2)]` multiplies by 100 and reserves only the bits needed for that integer range. |
 | `[SinceVersion(int version)]` | Properties/fields in a `[BitPacket]` | Restricts serialization of the member to streams matching or exceeding the specified version index. |
 | `[BitFieldKey(int key)]` | Properties/fields (and inherited members) | Assigns a stable wire-layout key. When any serializable member in a packet uses `[BitFieldKey]`, every serializable member must use it. Members are written in ascending key order. Keys must be zero or greater and unique across the full inherited packet layout. |
@@ -430,7 +430,7 @@ The wire layout for a single packet is:
 [bits 0–8: AimAngle (9 bits)] [bit 9: IsMoving (1 bit)] [bits 10+: Name (6-bit length header + UTF-8 bytes)]
 ```
 
-If the packet has `[BitPacket(Version = N)]` with `N > 1`, a 4-bit version header is prepended at offset 0 before all properties.
+If the packet has `[BitPacket(version: N)]` with `N > 1`, a 4-bit version header is prepended at offset 0 before all properties.
 
 **Delta payloads** use the same field order, but each field is preceded by a 1-bit changed flag. If the flag is `0`, the reader copies that field from the supplied baseline. If the flag is `1`, the reader consumes the normal field payload from the stream.
 
@@ -487,7 +487,7 @@ For `[VectorRange]`, component bits are calculated as `⌈log₂((max − min) �
 Use `[SinceVersion]` to add new fields to live protocols without breaking backward compatibility:
 
 ```csharp
-[BitPacket(Version = 2)] // Prepends a 4-bit header indicating V2
+[BitPacket(version: 2)] // Prepends a 4-bit header indicating V2
 public partial record PlayerInput
 {
     [Range(0, 360)]
@@ -546,7 +546,7 @@ Removing a property creates a "hole" in the bitstream. Old clients still encode 
 
 ```csharp
 // Version A
-[BitPacket(Version = 2)]
+[BitPacket(version: 2)]
 public partial record PlayerInput
 {
     [SinceVersion(2)]
@@ -556,7 +556,7 @@ public partial record PlayerInput
 // Stream: [SprintEnabled:1b][AmmoCount:7b]
 
 // Version B — REMOVED SprintEnabled
-[BitPacket(Version = 2)]
+[BitPacket(version: 2)]
 public partial record PlayerInput
 {
     public int AmmoCount { get; set; }       // NOW bits 0–6 — misaligned!
